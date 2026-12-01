@@ -1,0 +1,11 @@
+test_all_saved_histories_match (test_visualization.VisualizationTests.test_all_saved_histories_match) ... ok
+test_plane_handles_zero_last_coefficient (test_visualization.VisualizationTests.test_plane_handles_zero_last_coefficient) ... ok
+test_plane_is_probability_half_and_inside_box (test_visualization.VisualizationTests.test_plane_is_probability_half_and_inside_box) ... ok
+test_probability_panels_share_zero_one_scale (test_visualization.VisualizationTests.test_probability_panels_share_zero_one_scale) ... ok
+test_probability_selects_species_not_fixed_column (test_visualization.VisualizationTests.test_probability_selects_species_not_fixed_column) ... ok
+test_split_and_training_only_scaler (test_visualization.VisualizationTests.test_split_and_training_only_scaler) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.291s
+
+OK
