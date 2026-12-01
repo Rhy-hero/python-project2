@@ -1,0 +1,153 @@
+% Cover adapted from Experiment-Report-Template-SZU by Chao Fan and Kewei Ou.
+% https://github.com/ChaoFan996/Experiment-Report-Template-SZU
+% Compile with XeLaTeX. Content and figures are based on the delivered run.
+\documentclass[a4paper,11pt]{article}
+\usepackage{fontspec}
+\setmainfont{Noto Serif CJK SC}
+\setsansfont{Noto Sans CJK SC}
+\setmonofont{DejaVu Sans Mono}[Scale=0.82]
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip=0pt plus 1pt
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,xcolor,fancyhdr,caption,etoolbox}
+\usepackage[unicode,colorlinks=true,urlcolor=blue,linkcolor=black]{hyperref}
+\definecolor{contribution}{HTML}{B32632}
+\definecolor{ink}{HTML}{15344A}
+\newcommand{\added}[1]{\textcolor{contribution}{#1}}
+\input{metadata.tex}
+\input{results.tex}
+\captionsetup{font=small,labelfont=bf,hypcap=false,skip=4pt}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\arraystretch}{1.15}
+\linespread{1.07}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{3pt}
+\setlength{\headheight}{15pt}
+\fancyhf{}
+\fancyhead[L]{\small Python 程序设计 · Project 2}
+\fancyhead[R]{\small 分类器可视化}
+\fancyfoot[C]{\small\thepage}
+\newcommand{\coverrow}[2]{\noindent\makebox[3.1cm][l]{\textbf{#1}}\underline{\makebox[8.5cm][c]{#2}}\\[.55cm]}
+\newcommand{\reporttitle}[1]{\vspace{2pt}{\large\bfseries\color{ink}#1}\par\vspace{3pt}}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{1.6cm}
+{\Huge\bfseries 深 圳 大 学 实 验 报 告\par}
+\vspace{1.7cm}
+{\Large
+\coverrow{课程名称}{Python 程序设计}
+\coverrow{项目名称}{Project 2：分类器可视化}
+\coverrow{学\quad 院}{\CollegeName}
+\coverrow{专\quad 业}{\MajorName}
+\coverrow{指导教师}{\InstructorName}
+\coverrow{报 告 人}{\StudentName}
+\coverrow{学\quad 号}{\StudentID}
+\coverrow{实验时间}{\ExperimentDate}
+\coverrow{提交时间}{\SubmissionDate}
+}
+\vspace{.5cm}
+{\small GitHub 仓库：\ifdefempty{\RepositoryURL}{\underline{\hspace{9cm}}}{\expandafter\url\expandafter{\RepositoryURL}}\par}
+\vfill
+{\Large\bfseries 教务处制}
+\end{titlepage}
+\pagestyle{fancy}
+\setcounter{page}{1}
+
+\reporttitle{1\quad 实验目的与评估设置}
+利用 Matplotlib 将 Iris 分类器的预测变为可解释图形：比较逻辑回归与随机森林，绘制三维二分类平面与概率，并回放保存状态以观察边界如何变化。图形、指标和文字均来自随附代码的实际运行。
+
+二维输入为花瓣长 $x_3$、花瓣宽 $x_4$（cm）。按教师管线以随机种子 42 分层划分 150 个样本：训练集 105 个、验证集 45 个，每类验证样本 15 个。\textbf{标准化器仅拟合训练集}，模型、验证样本及探针复用同一变换。两模型共用 $160\times120$ 网格：$x_3\in[0.6,7.3]$、$x_4\in[-0.1,2.8]$。
+
+\added{本次补全的范围：四个必做绘图函数、保存状态回放函数、学习动画、验证错分标注、指标导出及自动检查。}教师提供的数据划分、拟合管线和保存参数予以保留；实现和报告使用 AI 辅助完成，未将教师提供的模型状态称为个人训练成果。
+
+\reporttitle{2\quad Task 1：分类区域与验证结果}
+对每个网格坐标先标准化，再计算类别概率；用 \texttt{model.classes\_} 映射最大概率列为类别标签，恢复为二维网格，最后以 \texttt{contourf} 与 \texttt{scatter} 叠加预测背景和真实花朵。
+\begin{center}
+\includegraphics[width=\linewidth]{figures/classifier_comparison.png}
+\captionof{figure}{相同坐标与划分下的分类区域。蓝、橙、紫依次为 setosa、versicolor、virginica；浅色为预测，实心点为观测标签，深色圈为验证样本，红叉为验证错分。}
+\end{center}
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+模型 & 训练准确率 & 验证答对数 & 验证准确率\\\midrule
+逻辑回归 & \LogisticTrain & \LogisticCorrect/45 & \LogisticAccuracy\\
+随机森林（100 棵树） & \ForestTrain & \ForestCorrect/45 & \ForestAccuracy\\\bottomrule
+\end{tabular}
+\end{center}
+逻辑回归的类别分界较平直，随机森林形成沿特征轴切分的阶梯状区域。本次划分中，随机森林多答对 2 个样本，但只有一次划分，不能据此断定它在所有数据上都更优。所有点均画在图中用于解释；上表验证指标仅统计未参与拟合的 45 个样本。
+
+\newpage
+\reporttitle{3\quad Task 1：概率分布与错分分析}
+\added{为每个物种分别绘制概率面板，并固定所有色标为 $[0,1]$。}三分类模型的列序为 [0,1,2]；颜色从深紫（低概率）经绿到黄（高概率）。图中同一位置三个类别概率相加为 1，单个概率面板不能直接当作获胜类别图。
+\begin{center}
+\includegraphics[width=\linewidth]{figures/probability_comparison.png}
+\captionof{figure}{上排为逻辑回归，下排为随机森林；列依次为三个物种，横纵轴均为花瓣测量值（cm）。逻辑回归概率连续变化，森林概率呈局部块状。}
+\end{center}
+
+混淆矩阵按“行＝真实类别、列＝预测类别”排列，类序与图 2 相同：
+\[
+C_{\mathrm{logistic}}=\begin{bmatrix}\LogisticMatrix\end{bmatrix},\qquad
+C_{\mathrm{forest}}=\begin{bmatrix}\ForestMatrix\end{bmatrix}.
+\]
+两模型都正确识别全部 15 个验证 setosa。错误集中在 versicolor 与 virginica 的花瓣测量重叠区。例如零基索引 77 的真实类别为 versicolor，坐标为 $(5.0,1.7)$ cm；逻辑回归的 virginica 概率约为 0.547，森林约为 0.560，二者都将其错分。另一个共同错误为索引 106，真实 virginica，在 $(4.5,1.7)$ cm 被判为 versicolor；森林给错误类别约 0.821 的概率，说明\textbf{较高预测概率仍可能出错}。逐样本记录见 \texttt{validation\_predictions.csv}。
+
+逻辑回归的概率由线性得分经 softmax 得到；森林的概率是各棵树叶节点类别比例的平均，不能简单等同于真实正确率。本实验未验证概率校准。固定色标使模型之间的数值可比较，但不自动证明其置信度可靠。
+
+教师网格保留了少量负花瓣宽度，这部分仅为展示坐标范围，没有物理意义。远离观测簇的区域也是人工外推输入；图中这些区域的高概率不能解释为存在相应真实花朵。
+
+\newpage
+\reporttitle{4\quad Tasks 2--3：三维边界与概率}
+三维模型只使用 versicolor 与 virginica，共 100 个样本，输入顺序为萼片宽 $x_2$、花瓣长 $x_3$、花瓣宽 $x_4$，均采用原始 cm 单位。按教师设置用全部 100 个样本拟合二分类逻辑回归，\textbf{以下展示已拟合模型的几何，不是独立测试集成绩}。
+
+令 $q=P(\mathrm{virginica}\mid x)$，实际参数给出
+\begin{align*}
+s &= \CoefA x_2+\CoefB x_3+\CoefC x_4\Intercept,\\
+q &= \frac{1}{1+\exp(-s)},\qquad q=0.5\iff s=0.
+\end{align*}
+因此边界为平面，可写为
+\[
+x_4=-\frac{w_2x_2+w_3x_3+b}{w_4}.
+\]
+当 $x_2=3.0$、$x_3=5.0$ 时，边界处 $x_4=\TieWidth$ cm。\added{程序实际选取绝对系数最大的轴求解，以避免接近零的分母；同时将平面裁剪到显示范围。}
+\begin{center}
+\begin{minipage}{.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figures/boundary_3d.png}
+\end{minipage}\hfill
+\begin{minipage}{.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figures/probability_3d.png}
+\end{minipage}
+\captionof{figure}{左：半透明平面与 100 个真实样本。右：$11\times15\times11=1815$ 个人工探针的 virginica 概率，橙、紫空圈为真实样本。三条轴与两图的范围、视角一致。}
+\end{center}
+
+模型 \texttt{classes\_=[1,2]}，因此 \texttt{predict\_proba} 的第 1 列（零基）才是 virginica。\added{程序通过类别标签查找概率列，使用固定 $0\sim1$ 色标，关闭深度着色并降低探针透明度，避免把探针颜色误当作观测类别。}深紫与黄色探针对应平面的不同侧，靠近平面的概率接近 0.5。透视重叠仍会遮挡部分点，因此数值解释以概率与平面方程为准。
+
+将所有有效平面顶点送回模型，$|q-0.5|$ 的最大误差为 \texttt{\PlaneError}。这验证了平面求解、特征轴顺序与模型相符；它不检验泛化性能。六项自动测试还覆盖训练集标准化、零系数处理、类别列映射、统一色标，以及保存状态的准确率重算。
+
+\newpage
+\reporttitle{5\quad Task 4：保存状态回放扩展}
+扩展问题是：\textbf{学习过程中，预测区域如何变化，训练与验证表现是否同步提升？}
+\added{读取教师提供的 301 组 $(W_e,b_e)$，计算 $\arg\max(ZW_e+b_e)$，在同一网格、坐标范围与样本位置上逐帧重绘；用同步游标连接当前边界和准确率曲线。}其中 $Z$ 仍由训练集标准化器产生。本扩展没有重新训练保存状态。
+\begin{center}
+\includegraphics[width=\linewidth]{figures/learning_snapshots.png}
+\captionof{figure}{epoch 0、15、300 的边界快照；完整 GIF 每 5 个 epoch 取一帧，共 61 帧。}
+\vspace{2pt}
+\includegraphics[width=.84\linewidth]{figures/learning_accuracy.png}
+\captionof{figure}{全部 301 个状态的准确率曲线。所有值从保存权重重算，并与原始 CSV 逐项核对。}
+\end{center}
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+状态 & 0 & 15 & 300\\\midrule
+训练准确率 & \ZeroTrain & \FifteenTrain & \LastTrain\\
+验证准确率 & \ZeroVal & \FifteenVal & \LastVal\\\bottomrule
+\end{tabular}
+\end{center}
+起始区域与花簇错位，随后边界逐步贴近类别分布；后期训练表现保持较高，但验证曲线出现平台与下降，说明继续变化的参数不保证验证准确率持续上升。保存状态线性模型与 Task 1 的 scikit-learn 模型来源不同，末期验证率相同不表示参数相同。
+
+\reporttitle{6\quad 复现、贡献与局限}
+在项目根目录安装 \texttt{requirements.txt} 后运行 \texttt{python run\_all.py}，生成六张必做图、扩展输出及指标；运行 \texttt{python -m unittest discover -s tests -v}，本次 6 项检查全部通过。报告可用 XeLaTeX 编译；个人信息与仓库地址集中填写在 \texttt{metadata.tex}。环境为 Python 3.12.14、NumPy 2.3.5、Matplotlib 3.10.8、scikit-learn 1.8.0、Pillow 12.3.0。
+
+\added{本次新增贡献用红色标示，主要包括绘图实现、边界数值核查、错误分析和学习回放。}局限是二维特征可能不足以区分重叠类别，单次划分存在偶然性，三维概率未做校准或泛化评估。后续可固定比较流程，再加入交叉验证与概率校准检验。
+
+{\footnotesize 依据：教师 Project 2 README 与 Tasks 1--4 讲义；模板：\href{https://github.com/ChaoFan996/Experiment-Report-Template-SZU}{ChaoFan996/Experiment-Report-Template-SZU}（Chao Fan、Kewei Ou）。原始数据与管线、辅助实现的来源边界见项目 \texttt{THIRD\_PARTY\_NOTICES.md}。}
+\end{document}
