@@ -1,0 +1,16 @@
+COMMAND: python main.py --completed
+logistic validation accuracy 0.9111111111111111
+forest validation accuracy 0.9555555555555556
+SAVED logistic_regions
+SAVED logistic_probabilities
+SAVED forest_regions
+SAVED forest_probabilities
+SAVED boundary_3d
+SAVED probability_3d
+Unfinished plotting calls: 0
+
+COMMAND: python extension.py 
+logistic: 41/45, confusion=[[15, 0, 0], [0, 14, 1], [0, 3, 12]]
+forest: 43/45, confusion=[[15, 0, 0], [0, 14, 1], [0, 1, 14]]
+Verified all 301 saved states against the supplied accuracy history.
+Saved extension, comparison figures and metrics to /workspace/scratch/d63a508deb02/project2_work/project2-visualization-student/outputs
